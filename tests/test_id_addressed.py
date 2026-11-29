@@ -55,6 +55,40 @@ class TestQanarySnapshotProvider:
         assert provider()["signal"].values.tolist() == [0.0, 1.0, 2.0]
         assert store, "reading must not change the store"
 
+    def test_store_emptied_during_rewrite_serves_last_snapshot(self):
+        pytest.importorskip("zarr")
+        store = {}
+        xr.Dataset(
+            {"signal": ("x", np.arange(3.0))}, coords={"x": np.arange(3)}
+        ).to_zarr(store=store, mode="w", zarr_format=2)
+        provider = QanarySnapshotProvider(store)
+        provider()
+
+        store.clear()
+        assert provider()["signal"].values.tolist() == [0.0, 1.0, 2.0]
+
+        xr.Dataset(
+            {"signal": ("x", np.arange(6.0))}, coords={"x": np.arange(6)}
+        ).to_zarr(store=store, mode="w", zarr_format=2)
+        assert provider()["signal"].size == 6, "the rewritten store is read again"
+
+    def test_store_with_no_variables_during_rewrite_serves_last_snapshot(self):
+        pytest.importorskip("zarr")
+        store = {}
+        xr.Dataset(
+            {"signal": ("x", np.arange(3.0))}, coords={"x": np.arange(3)}
+        ).to_zarr(store=store, mode="w", zarr_format=2)
+        provider = QanarySnapshotProvider(store)
+        provider()
+
+        xr.Dataset().to_zarr(store=store, mode="w", zarr_format=2)
+        assert "signal" in provider()
+
+    def test_unreadable_store_fails_before_first_snapshot(self):
+        pytest.importorskip("zarr")
+        with pytest.raises(Exception):
+            QanarySnapshotProvider({})()
+
     def test_it_describes_itself_as_qanary_zarr(self, store):
         with register_live_measurement("m", QanarySnapshotProvider(store)) as handle:
             entry = server._provider_entry(handle.measurement_id)

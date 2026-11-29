@@ -228,10 +228,15 @@ class QanarySnapshotProvider:
 
         """
         self._store = store
+        self._snapshot: xr.Dataset | None = None
 
     def __call__(self) -> xr.Dataset:
         """
         Read the current contents of the store. Safe to call from any thread.
+
+        Qanary sometimes empties the store before rewriting it. A read during
+        this interval may find no variables or group, so return the previous
+        snapshot instead.
 
         Returns:
             xr.Dataset: The measurement as written so far.
@@ -242,9 +247,20 @@ class QanarySnapshotProvider:
         # chunks to the original store.
         if isinstance(store, dict):
             store = dict(store)
-        # Disable dask because its setup costs more than this in-memory read.
-        with xr.open_zarr(store=store, consolidated=False, chunks=None) as dataset:
-            return dataset.load()
+        try:
+            # Disable dask because its setup costs more than this in-memory read.
+            with xr.open_zarr(store=store, consolidated=False, chunks=None) as dataset:
+                current = dataset.load()
+        except Exception:
+            if self._snapshot is None:
+                raise
+            logger.debug("Qanary store is being rewritten; serving the last snapshot")
+            return self._snapshot
+        if current.data_vars or self._snapshot is None:
+            self._snapshot = current
+        else:
+            logger.debug("Qanary store is being rewritten; serving the last snapshot")
+        return self._snapshot
 
 
 class QuantifySnapshotProvider:

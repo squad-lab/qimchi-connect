@@ -204,9 +204,19 @@ gitlab_release:
       unset GITLAB_TOKEN GITLAB_ACCESS_TOKEN OAUTH_TOKEN
       # This command updates an existing release, so interrupted jobs can retry
       # safely.
+      # The notes are this version's section of the changelog, not all of it.
+      awk -v tag="$RELEASE_TAG" '
+        index($0, "## " tag " (") == 1 { keep = 1; next }
+        keep && /^## v[0-9]/ { exit }
+        keep { print }
+      ' CHANGELOG.md > release-notes.md
+      if [ ! -s release-notes.md ]; then
+        echo "No $RELEASE_TAG section in CHANGELOG.md; linking to the changelog instead."
+        echo "See [CHANGELOG.md]($CI_PROJECT_URL/-/blob/$RELEASE_TAG/CHANGELOG.md)." > release-notes.md
+      fi
       glab release create "$RELEASE_TAG" \
         --name "Release $RELEASE_TAG" \
-        --notes-file CHANGELOG.md \
+        --notes-file release-notes.md \
         --ref "$RELEASE_TAG"
 
 # Archive releases on Zenodo using the tagged CITATION.cff.

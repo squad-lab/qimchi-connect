@@ -2,6 +2,17 @@
 
 <!-- version list -->
 
+## v0.4.2 (2026-11-30)
+
+### Bug Fixes
+
+- **ci**: Publish only the current version's release notes
+  ([`b532858`](https://gitlab.com/squad-lab/qimchi-connect/-/commit/b53285833bf5fd66feffd18dcf6871723e491fd5))
+
+- **qanary**: Serve the last snapshot during store rewrites
+  ([`c1f4bb9`](https://gitlab.com/squad-lab/qimchi-connect/-/commit/c1f4bb9b1b5b9ec79b58934d6ade2494a18ab95a))
+
+
 ## v0.4.1 (2026-11-18)
 
 ### Bug Fixes

@@ -4,12 +4,20 @@ Run with:  python examples/generic_producer.py
 
 The callback pattern shown here works with any acquisition library: update the
 data under a lock and return an independent ``xarray.Dataset`` snapshot.
+
+The dataset follows Qimchi's guide to writing datasets
+(https://qimchi.squad-lab.org/docs/custom-datasets/): each coordinate and
+variable has a ``label`` and a ``unit``, and the dataset has a
+``Measurement ID`` and a ``Timestamp``. Qimchi then shows proper axis titles
+and units, and keeps the measurement's hearts, tags and notes with it.
+
 """
 
 from __future__ import annotations
 
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +40,8 @@ def main() -> Path:
     """
     voltages = np.linspace(-1.0, 1.0, NUM_POINTS)
     currents = np.full(NUM_POINTS, np.nan)
+    measurement_id = "generic-demo-sweep"
+    started = datetime.now().astimezone().isoformat()
 
     # The server reads snapshots from another thread. Lock the shared array and
     # return a copy so each response is consistent.
@@ -41,19 +51,27 @@ def main() -> Path:
         with lock:
             data = currents.copy()
         return xr.Dataset(
-            {"current": ("voltage", data)},
-            coords={"voltage": voltages},
-            attrs={"units_current": "A", "units_voltage": "V"},
+            {"current": ("voltage", data, {"label": "Drain current", "unit": "A"})},
+            coords={
+                "voltage": ("voltage", voltages, {"label": "Gate voltage", "unit": "V"})
+            },
+            attrs={
+                "Measurement ID": measurement_id,
+                "Timestamp": started,
+                "Experiment Name": "Gate sweep",
+            },
         )
 
     def acquire() -> None:
         for i, voltage in enumerate(voltages):
             time.sleep(POINT_DELAY)  # replace with a real instrument read
             with lock:
-                currents[i] = np.sin(voltage * np.pi) + 0.01 * np.random.randn()
+                currents[i] = 1e-9 * (
+                    np.sin(voltage * np.pi) + 0.01 * np.random.randn()
+                )
 
     with live_measurement(
-        measurement_id="generic-demo-sweep",
+        measurement_id=measurement_id,
         snapshot=snapshot,
         metadata={"source_package": "generic-example"},
     ) as registration:

@@ -212,6 +212,12 @@ Qimchi and its producers together, then remove the old `~/.qcutils` directory.
 WebSocket server; later calls reuse it. Only the first call's `host` and `port`
 take effect.
 
+**Browsers cannot connect.** The server listens on `localhost` by default and
+refuses connections from web pages, so a website open on the same computer
+cannot read your measurements. Note that 
+it has no login, so if you pass another `host`,
+anyone who can reach that address can read them.
+
 **Snapshots are read-only.** Numeric and boolean variables are transferred as
 raw bytes and received as read-only NumPy arrays. Call `.copy()` before
 modifying a variable.

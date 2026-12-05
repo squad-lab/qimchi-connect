@@ -1,6 +1,9 @@
 import asyncio
 
+import pytest
+import websockets
 import xarray as xr
+from websockets.exceptions import InvalidStatus
 
 from qimchi_connect import client, server
 from qimchi_connect.protocol import PROTOCOL_NAME, PROTOCOL_VERSION
@@ -53,3 +56,18 @@ def test_background_server_serves_registered_measurement():
     restored = client.open_live_measurement_sync("run-2", endpoint)
 
     xr.testing.assert_identical(restored, dataset)
+
+
+def test_web_pages_cannot_connect():
+    server.register_snapshot_provider("run-3", lambda: xr.Dataset())
+    assert server.start_live_server(port=0)
+    endpoint = f"ws://localhost:{server.get_server_port()}"
+
+    async def connect_from_a_page():
+        async with websockets.connect(endpoint, origin="https://example.com"):
+            pass
+
+    with pytest.raises(InvalidStatus) as refused:
+        asyncio.run(connect_from_a_page())
+    assert refused.value.response.status_code == 403
+    assert client.list_live_measurements_sync(endpoint) == ["run-3"]

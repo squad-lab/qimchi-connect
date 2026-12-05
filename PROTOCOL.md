@@ -127,6 +127,7 @@ Python client opens a new connection for each request.
   failed `get_snapshot`, is one JSON object sent as a text message.
 - Messages may be up to 1000 MiB (1 048 576 000 bytes). Configure both ends
   to accept that size.
+- Clients must not send an `Origin` header. The server refuses such handshakes (HTTP 403), so that web pages open in a browser cannot read measurements.
 - The server does not use permessage-deflate compression because numeric data
   typically compresses poorly.
 

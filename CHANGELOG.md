@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.4.3 (2026-12-05)
+
+### Chores
+
+- **lock**: Sync the project version with v0.4.2
+  ([`7979980`](https://gitlab.com/squad-lab/qimchi-connect/-/commit/7979980fe7d1e013d0c3a844cdee0420383ca95b))
+
+
 ## v0.4.2 (2026-11-30)
 
 ### Bug Fixes

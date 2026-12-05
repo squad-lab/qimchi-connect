@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import types
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,7 +33,7 @@ def test_every_example_is_covered_by_a_test():
     assert {path.name for path in EXAMPLES.glob("*.py")} == tested
 
 
-def test_generic_producer_runs(tmp_path, monkeypatch):
+def test_generic_producer_writes_qimchi_metadata(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     module = load_example("generic_producer.py")
     monkeypatch.setattr(module, "NUM_POINTS", 5, raising=True)
@@ -42,6 +43,18 @@ def test_generic_producer_runs(tmp_path, monkeypatch):
 
     written = tmp_path / "generic_demo_sweep.nc"
     assert written.exists(), "the example should leave its measurement on disk"
+    with xr.open_dataset(written) as dataset:
+        assert dataset["voltage"].attrs == {
+            "label": "Gate voltage",
+            "unit": "V",
+        }
+        assert dataset["current"].attrs == {
+            "label": "Drain current",
+            "unit": "A",
+        }
+        assert dataset.attrs["Measurement ID"] == "generic-demo-sweep"
+        started = datetime.fromisoformat(dataset.attrs["Timestamp"])
+        assert started.tzinfo is not None
 
 
 def test_qcodes_measurement_runs(tmp_path, monkeypatch):

@@ -35,6 +35,9 @@ SnapshotProvider = Callable[[], xr.Dataset]
 
 DEFAULT_SNAPSHOT_CACHE_TTL = 0.25
 
+# Restrict origins to stop web pages from connecting. The server is not a public API and should not be exposed to the Internet.
+ALLOWED_ORIGINS: list[str | None] = [None]
+
 
 def _configured_snapshot_cache_ttl() -> float:
     """Read a non-negative snapshot-cache lifetime from the environment."""
@@ -715,6 +718,7 @@ def _run_server(host: str, port: int) -> None:
             host,
             bind_port,
             max_size=MAX_MESSAGE_SIZE,
+            origins=ALLOWED_ORIGINS,
             # Numeric snapshot data rarely compresses enough to justify
             # permessage-deflate overhead.
             compression=None,
